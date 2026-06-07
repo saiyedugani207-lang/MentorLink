@@ -1,9 +1,8 @@
-<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>MentorLink — Neural Access</title>
+  <title>MentorLink — Find Your Mentor</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Bebas+Neue&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
   <style>
@@ -1077,30 +1076,30 @@
 <!-- ==================== LANDING ==================== -->
 <div class="auth-screen active" id="landingScreen">
   <div class="boot-logo glitch-wrap" data-text="MENTORLINK">MENTORLINK</div>
-  <div class="boot-sub">Neural Access Portal v2.4.1</div>
+  <div class="boot-sub">Mentor Matching Platform</div>
   <div class="auth-card">
     <div class="term-titlebar">
       <div class="term-dot term-dot-r"></div>
       <div class="term-dot term-dot-y"></div>
       <div class="term-dot term-dot-g"></div>
-      <div class="term-title">auth.mentorlink.io — secure session</div>
+      <div class="term-title">mentorlink.io — secure login</div>
     </div>
     <div class="term-body">
       <div class="auth-prompt">
         <span class="cmd">$ connect --host mentorlink.io</span><br>
-        <span style="opacity:0.5">Establishing encrypted tunnel...<br>Identity verification required.</span>
+        <span style="opacity:0.5">Connecting securely...<br>Please sign in to continue.</span>
       </div>
       <div class="form-error" id="loginError"></div>
       <div class="field">
-        <label>Operator ID</label>
-        <input type="email" id="loginEmail" placeholder="operative@domain.com">
+        <label>Email</label>
+        <input type="email" id="loginEmail" placeholder="you@example.com">
       </div>
       <div class="field">
-        <label>Access Key</label>
+        <label>Password</label>
         <input type="password" id="loginPassword" placeholder="••••••••••••">
       </div>
-      <button class="btn-full btn-green" onclick="doLogin()">AUTHENTICATE →</button>
-      <button class="btn-full btn-outline" onclick="goTo('signupScreen')">REGISTER NEW OPERATIVE</button>
+      <button class="btn-full btn-green" onclick="doLogin()">SIGN IN →</button>
+      <button class="btn-full btn-outline" onclick="goTo('signupScreen')">CREATE AN ACCOUNT</button>
       <div class="auth-switch">
         <span style="color:var(--muted)">// Demo: any email + password "demo123"</span>
       </div>
@@ -1111,13 +1110,13 @@
 <!-- ==================== SIGNUP ==================== -->
 <div class="auth-screen" id="signupScreen">
   <div class="boot-logo glitch-wrap" data-text="MENTORLINK">MENTORLINK</div>
-  <div class="boot-sub">New Operative Registration</div>
+  <div class="boot-sub">Create Your Account</div>
   <div class="auth-card" style="max-width:460px">
     <div class="term-titlebar">
       <div class="term-dot term-dot-r"></div>
       <div class="term-dot term-dot-y"></div>
       <div class="term-dot term-dot-g"></div>
-      <div class="term-title">register.mentorlink.io — creating profile</div>
+      <div class="term-title">mentorlink.io — create profile</div>
     </div>
     <div class="term-body">
       <div class="progress-wrap" id="signupProgress">
@@ -1127,91 +1126,91 @@
           <div class="progress-step" id="ps3"></div>
         </div>
         <div class="progress-label">
-          <span id="stepLabel">// STEP 1 of 3 — Role Classification</span>
+          <span id="stepLabel">// STEP 1 of 3 — Choose Your Role</span>
           <span id="stepCount">01/03</span>
         </div>
       </div>
 
       <!-- STEP 1 -->
       <div id="step1">
-        <div class="auth-title">CLASSIFY</div>
-        <div class="auth-subtitle">Select your operative classification within the network.</div>
+        <div class="auth-title">YOUR ROLE</div>
+        <div class="auth-subtitle">How will you be using MentorLink?</div>
         <div class="role-select">
           <div class="role-card selected" id="roleLearner" onclick="selectRole('learner')">
             <div class="role-icon">🎯</div>
-            <div class="role-name">SEEKER</div>
-            <div class="role-desc">Acquire skills from experts</div>
+            <div class="role-name">LEARNER</div>
+            <div class="role-desc">Learn from experienced mentors</div>
           </div>
           <div class="role-card" id="roleMentor" onclick="selectRole('mentor')">
             <div class="role-icon">🧠</div>
-            <div class="role-name">SAGE</div>
-            <div class="role-desc">Transmit expertise to others</div>
+            <div class="role-name">MENTOR</div>
+            <div class="role-desc">Share your skills with others</div>
           </div>
         </div>
-        <button class="btn-full btn-green" onclick="nextStep(2)">PROCEED →</button>
+        <button class="btn-full btn-green" onclick="nextStep(2)">CONTINUE →</button>
       </div>
 
       <!-- STEP 2 -->
       <div id="step2" style="display:none">
-        <div class="auth-title">IDENTIFY</div>
-        <div class="auth-subtitle">Operative credentials for network registry.</div>
+        <div class="auth-title">YOUR INFO</div>
+        <div class="auth-subtitle">Tell us a bit about yourself.</div>
         <div class="form-error" id="step2Error"></div>
         <div class="field-row">
-          <div class="field"><label>Handle</label><input type="text" id="firstName" placeholder="Alex"></div>
-          <div class="field"><label>Surname</label><input type="text" id="lastName" placeholder="Rivera"></div>
+          <div class="field"><label>First Name</label><input type="text" id="firstName" placeholder="Alex"></div>
+          <div class="field"><label>Last Name</label><input type="text" id="lastName" placeholder="Rivera"></div>
         </div>
-        <div class="field"><label>Contact Node</label><input type="email" id="signupEmail" placeholder="you@domain.com"></div>
-        <div class="field"><label>Cipher Key</label><input type="password" id="signupPassword" placeholder="Min 6 chars"></div>
-        <button class="btn-full btn-green" onclick="nextStep(3)" style="margin-top:0.25rem">PROCEED →</button>
+        <div class="field"><label>Email</label><input type="email" id="signupEmail" placeholder="you@example.com"></div>
+        <div class="field"><label>Password</label><input type="password" id="signupPassword" placeholder="Min 6 characters"></div>
+        <button class="btn-full btn-green" onclick="nextStep(3)" style="margin-top:0.25rem">CONTINUE →</button>
         <button class="btn-full btn-outline" onclick="nextStep(1)">← BACK</button>
       </div>
 
       <!-- STEP 3a: Learner -->
       <div id="step3Learner" style="display:none">
-        <div class="auth-title">CONFIGURE</div>
-        <div class="auth-subtitle">Define your mission parameters and target knowledge domains.</div>
+        <div class="auth-title">YOUR GOALS</div>
+        <div class="auth-subtitle">What do you want to learn? This helps us match you with the right mentors.</div>
         <div class="field">
-          <label>Target Domains</label>
+          <label>Topics I Want to Learn</label>
           <div class="tags-input-wrap" id="learnTags" onclick="focusTagInput('learnTagInput')">
-            <input class="tags-input" id="learnTagInput" placeholder="CTF, Pen Testing... (Enter)" onkeydown="addTag(event,'learnTags','learnTagInput')">
+            <input class="tags-input" id="learnTagInput" placeholder="CTF, Pen Testing... (press Enter)" onkeydown="addTag(event,'learnTags','learnTagInput')">
           </div>
         </div>
         <div class="field">
-          <label>Clearance Level</label>
+          <label>Experience Level</label>
           <select id="expLevel">
-            <option value="beginner">NOVICE — Initiating protocols</option>
-            <option value="intermediate">OPERATIVE — Core skills acquired</option>
-            <option value="advanced">SPECIALIST — Seeking advanced vectors</option>
+            <option value="beginner">Beginner — Just getting started</option>
+            <option value="intermediate">Intermediate — Know the basics</option>
+            <option value="advanced">Advanced — Looking to go deeper</option>
           </select>
         </div>
-        <button class="btn-full btn-green" onclick="completeSignup()" style="margin-top:0.25rem">DEPLOY PROFILE ✓</button>
+        <button class="btn-full btn-green" onclick="completeSignup()" style="margin-top:0.25rem">CREATE PROFILE ✓</button>
         <button class="btn-full btn-outline" onclick="nextStep(2)">← BACK</button>
       </div>
 
       <!-- STEP 3b: Mentor -->
       <div id="step3Mentor" style="display:none">
-        <div class="auth-title">BROADCAST</div>
-        <div class="auth-subtitle">Declare your expertise for the network. Seekers will find you.</div>
+        <div class="auth-title">YOUR EXPERTISE</div>
+        <div class="auth-subtitle">Tell learners what you do and when you're available.</div>
         <div class="field">
-          <label>Current Post</label>
+          <label>Current Role</label>
           <input type="text" id="mentorRole" placeholder="e.g. Security Engineer @ CrowdStrike">
         </div>
         <div class="field">
-          <label>Skill Vectors (Enter)</label>
+          <label>Skills You Can Teach (press Enter)</label>
           <div class="tags-input-wrap" id="mentorSkillTags" onclick="focusTagInput('mentorSkillInput')">
             <input class="tags-input" id="mentorSkillInput" placeholder="Pen Testing, OSINT..." onkeydown="addTag(event,'mentorSkillTags','mentorSkillInput')">
           </div>
         </div>
         <div class="field">
-          <label>Availability Windows</label>
+          <label>Available Times</label>
           <div class="slots-builder" id="slotsBuilder"></div>
-          <button class="add-slot-btn" style="margin-top:0.5rem" onclick="addSlotRow()">+ ADD TIME WINDOW</button>
+          <button class="add-slot-btn" style="margin-top:0.5rem" onclick="addSlotRow()">+ ADD TIME SLOT</button>
         </div>
-        <button class="btn-full btn-green" onclick="completeSignup()" style="margin-top:0.5rem">ACTIVATE PROFILE ✓</button>
+        <button class="btn-full btn-green" onclick="completeSignup()" style="margin-top:0.5rem">CREATE PROFILE ✓</button>
         <button class="btn-full btn-outline" onclick="nextStep(2)">← BACK</button>
       </div>
 
-      <div class="auth-switch" style="margin-top:1rem">Already registered? <a onclick="goTo('landingScreen')">AUTHENTICATE</a></div>
+      <div class="auth-switch" style="margin-top:1rem">Already have an account? <a onclick="goTo('landingScreen')">SIGN IN</a></div>
     </div>
   </div>
 </div>
@@ -1222,7 +1221,7 @@
     <div class="topnav-logo">MENTOR<span>LINK</span></div>
     <div class="topnav-tabs">
       <button class="topnav-tab active" onclick="showTab('browse', this)">
-        ◈ <span class="label">NETWORK</span>
+        ◈ <span class="label">MENTORS</span>
       </button>
       <button class="topnav-tab" id="sessionsTabBtn" onclick="showTab('sessions', this)">
         ◉ <span class="label">SESSIONS</span>
@@ -1241,24 +1240,24 @@
   <!-- BROWSE -->
   <div class="browse-wrap" id="browseView">
     <div class="hero-section">
-      <div class="hero-eyebrow"><div class="pulse"></div>LIVE NODE SIGNAL ACTIVE</div>
+      <div class="hero-eyebrow"><div class="pulse"></div>MENTORS AVAILABLE NOW</div>
       <div class="hero-title">
         <div class="glitch-wrap" data-text="FIND YOUR">FIND YOUR</div>
         <div class="glitch-wrap" data-text="MENTOR">MENTOR</div>
-        <span class="line2">BRIDGE THE GAP / BREACH THE LIMIT</span>
+        <span class="line2">GROW YOUR SKILLS / REACH YOUR GOALS</span>
       </div>
-      <p>Free 30-minute 1-on-1 encrypted sessions with cybersecurity operatives.<br>
-      Pick a node. Sync up. Elevate your threat model.</p>
+      <p>Free 30-minute 1-on-1 sessions with cybersecurity professionals.<br>
+      Find a mentor, pick a time, and book your session.</p>
       <div class="hero-stats">
-        <div class="hero-stat"><div class="num" id="statMentors">6</div><div class="lbl">Active Nodes</div></div>
-        <div class="hero-stat"><div class="num" id="statSlots">14</div><div class="lbl">Open Windows</div></div>
-        <div class="hero-stat"><div class="num" id="statSessions">0</div><div class="lbl">Syncs Booked</div></div>
+        <div class="hero-stat"><div class="num" id="statMentors">6</div><div class="lbl">Mentors</div></div>
+        <div class="hero-stat"><div class="num" id="statSlots">14</div><div class="lbl">Open Slots</div></div>
+        <div class="hero-stat"><div class="num" id="statSessions">0</div><div class="lbl">Sessions Booked</div></div>
       </div>
     </div>
 
     <div class="controls-bar">
       <div class="search-box">
-        <input type="text" id="searchInput" placeholder="scan network... mentors, skills" oninput="applyFilters()">
+        <input type="text" id="searchInput" placeholder="search mentors by name or skill" oninput="applyFilters()">
       </div>
       <button class="chip on" onclick="setChip('all',this)">ALL</button>
       <button class="chip" onclick="setChip('pentesting',this)">PEN TESTING</button>
@@ -1270,7 +1269,7 @@
     <div class="card-grid" id="mentorGrid">
       <div class="no-results" id="noResults">
         <span class="no-icon">◈</span>
-        No operatives match your scan parameters.
+        No mentors match your search.
       </div>
     </div>
   </div>
@@ -1278,14 +1277,14 @@
   <!-- SESSIONS -->
   <div class="sessions-view" id="sessionsView">
     <div class="view-heading">SESSIONS</div>
-    <div class="view-sub">// Your active mission briefings and scheduled syncs</div>
+    <div class="view-sub">// Your upcoming and booked sessions</div>
     <div id="sessionsList"></div>
   </div>
 
   <!-- PROFILE -->
   <div class="profile-view" id="profileView">
     <div id="profileContent"></div>
-    <button class="logout-btn" onclick="doLogout()">⏻ TERMINATE SESSION</button>
+    <button class="logout-btn" onclick="doLogout()">⏻ SIGN OUT</button>
   </div>
 </div>
 
@@ -1296,21 +1295,21 @@
       <div class="term-dot term-dot-r"></div>
       <div class="term-dot term-dot-y"></div>
       <div class="term-dot term-dot-g"></div>
-      <div class="term-title">booking.mentorlink.io — confirm sync</div>
+      <div class="term-title">mentorlink.io — confirm booking</div>
     </div>
     <div class="modal-inner">
-      <h2>CONFIRM SYNC</h2>
-      <p>You are initiating an encrypted 30-minute session. The operative will be notified upon confirmation.</p>
+      <h2>CONFIRM BOOKING</h2>
+      <p>You're booking a free 30-minute session. Your mentor will be notified once confirmed.</p>
       <div class="modal-detail-box">
-        <div class="row"><span class="k">OPERATIVE</span><span class="v" id="mModalName"></span></div>
+        <div class="row"><span class="k">MENTOR</span><span class="v" id="mModalName"></span></div>
         <div class="row"><span class="k">ROLE</span><span class="v" id="mModalRole"></span></div>
-        <div class="row"><span class="k">TIME WINDOW</span><span class="v" id="mModalTime"></span></div>
+        <div class="row"><span class="k">TIME</span><span class="v" id="mModalTime"></span></div>
         <div class="row"><span class="k">DURATION</span><span class="v">30 MINUTES</span></div>
         <div class="row"><span class="k">COST</span><span class="v">FREE</span></div>
       </div>
       <div class="modal-btns">
-        <button class="mbtn mbtn-cancel" onclick="closeBooking()">ABORT</button>
-        <button class="mbtn mbtn-confirm" onclick="confirmBooking()">CONFIRM SYNC →</button>
+        <button class="mbtn mbtn-cancel" onclick="closeBooking()">CANCEL</button>
+        <button class="mbtn mbtn-confirm" onclick="confirmBooking()">CONFIRM →</button>
       </div>
     </div>
   </div>
@@ -1473,10 +1472,10 @@ function doLogin() {
   if (!pass) { showAuthError(err,'// ERROR: Access key required'); return; }
   const u = users.find(u => u.email === email);
   if (u) {
-    if (u.password !== pass) { showAuthError(err,'// ACCESS DENIED: Invalid credentials'); return; }
+    if (u.password !== pass) { showAuthError(err,'// Incorrect password. Please try again.'); return; }
     currentUser = u;
   } else {
-    if (pass !== 'demo123') { showAuthError(err,'// ACCESS DENIED: Use "demo123" for demo access'); return; }
+    if (pass !== 'demo123') { showAuthError(err,'// Demo access: use password "demo123"'); return; }
     const [first='Demo', last='Operative'] = email.split('@')[0].split('.');
     const colorIdx = users.length % COLORS.length;
     currentUser = { email, password: pass, name: first+' '+last, initials:(first[0]+(last[0]||'X')).toUpperCase(), role:'learner', learnSkills:[], experience:'beginner', ...COLORS[colorIdx] };
@@ -1529,17 +1528,17 @@ function nextStep(n) {
     const em = document.getElementById('signupEmail').value.trim();
     const pw = document.getElementById('signupPassword').value;
     const err = document.getElementById('step2Error');
-    if (!fn||!ln) { showAuthError(err,'// Handle and surname required'); return; }
-    if (!em||!em.includes('@')) { showAuthError(err,'// Valid contact node required'); return; }
-    if (pw.length < 6) { showAuthError(err,'// Cipher key must be 6+ characters'); return; }
-    if (users.find(u=>u.email===em)) { showAuthError(err,'// Operative already registered at this node'); return; }
+    if (!fn||!ln) { showAuthError(err,'// First and last name are required'); return; }
+    if (!em||!em.includes('@')) { showAuthError(err,'// Please enter a valid email address'); return; }
+    if (pw.length < 6) { showAuthError(err,'// Password must be at least 6 characters'); return; }
+    if (users.find(u=>u.email===em)) { showAuthError(err,'// An account with this email already exists'); return; }
     err.classList.remove('visible');
   }
   ['step1','step2','step3Learner','step3Mentor'].forEach(id=>{
     const el=document.getElementById(id); if(el) el.style.display='none';
   });
   signupStep = n;
-  const labels = ['','// STEP 1 of 3 — Role Classification','// STEP 2 of 3 — Identity','// STEP 3 of 3 — Configuration'];
+  const labels = ['','// STEP 1 of 3 — Choose Your Role','// STEP 2 of 3 — Your Info','// STEP 3 of 3 — Final Details'];
   const counts = ['','01/03','02/03','03/03'];
   document.getElementById('stepLabel').textContent = labels[n] || '';
   document.getElementById('stepCount').textContent = counts[n] || '';
@@ -1706,23 +1705,23 @@ function renderMCard(m, idx) {
         <div class="mcard-avail">
           <div class="avail-dot${availCount===0?' none':''}"></div>
           <span style="color:${availCount>0?'var(--g)':'var(--muted)'}; font-size:0.63rem">
-            ${availCount>0?`${availCount} WINDOW${availCount!==1?'S':''} OPEN`:'NODE SATURATED'}
+            ${availCount>0?`${availCount} SLOT${availCount!==1?'S':''} OPEN`:'FULLY BOOKED'}
           </span>
         </div>
       </div>
     </div>
     <div class="mcard-skills">${tagsHtml}</div>
     <div class="mcard-slots">
-      <div class="slots-label">open time windows</div>
+      <div class="slots-label">available times</div>
       <div class="slot-chips">${slotsHtml}</div>
     </div>
     <div class="mcard-foot">
       <button class="foot-btn foot-btn-ghost" onclick="prepTip('${m.name}','${(m.skills||[]).join(',')}')">
-        ⚡ INTEL
+        ⚡ TIPS
       </button>
       ${availCount>0
-        ? `<button class="foot-btn foot-btn-primary" onclick="openBooking(${m.id},0)">SYNC →</button>`
-        : `<button class="foot-btn foot-btn-ghost" style="opacity:0.35" disabled>SATURATED</button>`}
+        ? `<button class="foot-btn foot-btn-primary" onclick="openBooking(${m.id},0)">BOOK →</button>`
+        : `<button class="foot-btn foot-btn-ghost" style="opacity:0.35" disabled>FULLY BOOKED</button>`}
     </div>
   `;
   grid.appendChild(card);
@@ -1737,7 +1736,7 @@ function openBooking(mentorId, slotIdx) {
   let si = slotIdx;
   if (bookedSlots[`${m.id}-${si}`]) {
     si = m.slots.findIndex((_,i)=>!bookedSlots[`${m.id}-${i}`]);
-    if (si<0) { showToast('// ERROR: No windows available.', true); return; }
+    if (si<0) { showToast('// No slots available.', true); return; }
   }
   pendingBooking = { mentorId, slotIdx:si };
   document.getElementById('mModalName').textContent = m.name;
@@ -1762,7 +1761,7 @@ function confirmBooking() {
   closeBooking();
   applyFilters();
   updateBadge();
-  showToast(`// SYNC CONFIRMED: ${m.name} @ ${m.slots[slotIdx]}`);
+  showToast(`// BOOKED: ${m.name} @ ${m.slots[slotIdx]}`);
 }
 
 function cancelSession(id) {
@@ -1770,7 +1769,7 @@ function cancelSession(id) {
   if (s) delete bookedSlots[`${s.mentorId}-${s.slotIdx}`];
   sessions = sessions.filter(x=>x.id!==id);
   saveSessions(); updateBadge(); renderSessions(); applyFilters();
-  showToast('// SESSION TERMINATED');
+  showToast('// SESSION CANCELLED');
 }
 
 function updateBadge() {
@@ -1786,7 +1785,7 @@ function renderSessions() {
     list.innerHTML = `<div class="empty-box">
       <span class="empty-icon">◉</span>
       <p>No active sessions in the queue.</p>
-      <div class="hint">// Navigate to NETWORK to initiate a sync</div>
+      <div class="hint">// Go to MENTORS to book a session</div>
     </div>`;
     return;
   }
@@ -1798,7 +1797,7 @@ function renderSessions() {
         <div class="session-meta">${s.mentorRole}</div>
       </div>
       <div class="session-time-chip">${s.slot}</div>
-      <button class="cancel-btn" onclick="cancelSession(${s.id})">ABORT</button>
+      <button class="cancel-btn" onclick="cancelSession(${s.id})">CANCEL</button>
     </div>
   `).join('');
 }
@@ -1815,37 +1814,37 @@ function renderProfile() {
       <div class="profile-avatar" style="background:${u.bg};color:${u.color}">${u.initials}</div>
       <div class="profile-info">
         <h2>${u.name}</h2>
-        <div class="role">${isMentor?(u.mentorRole||'Sage Operative'):u.email}</div>
-        <div class="type-badge">${isMentor?'◈ SAGE NODE':'◎ SEEKER NODE'}</div>
+        <div class="role">${isMentor?(u.mentorRole||'Mentor'):u.email}</div>
+        <div class="type-badge">${isMentor?'◈ MENTOR':'◎ LEARNER'}</div>
       </div>
     </div>
     <div class="profile-section">
-      <h3>ACTIVITY METRICS</h3>
+      <h3>ACTIVITY</h3>
       <div class="profile-stat-row">
-        <div class="profile-stat"><div class="val">${sessions.length}</div><div class="lbl">Syncs</div></div>
-        <div class="profile-stat"><div class="val">${isMentor?(myMentor?.slots?.length||0):(u.learnSkills?.length||0)}</div><div class="lbl">${isMentor?'Windows':'Domains'}</div></div>
+        <div class="profile-stat"><div class="val">${sessions.length}</div><div class="lbl">Sessions</div></div>
+        <div class="profile-stat"><div class="val">${isMentor?(myMentor?.slots?.length||0):(u.learnSkills?.length||0)}</div><div class="lbl">${isMentor?'Time Slots':'Topics'}</div></div>
         <div class="profile-stat"><div class="val">${isMentor?'—':(u.experience||'—').toUpperCase().slice(0,3)}</div><div class="lbl">Level</div></div>
       </div>
     </div>
     ${isMentor&&myMentor?`
     <div class="profile-section">
-      <h3>AVAILABILITY WINDOWS</h3>
+      <h3>MY AVAILABILITY</h3>
       <div style="display:flex;flex-wrap:wrap;gap:0.4rem">
         ${(myMentor.slots||[]).map((slot,si)=>{
           const taken=bookedSlots[`${myMentor.id}-${si}`];
-          return `<span style="background:rgba(0,0,0,0.4);border:1px solid ${taken?'rgba(255,0,102,0.3)':'var(--border)'};color:${taken?'var(--g3)':'var(--text2)'};font-size:0.68rem;padding:0.25rem 0.65rem;border-radius:3px;font-family:var(--font-mono)">${slot}${taken?' [BOOKED]':''}</span>`;
+          return `<span style="background:rgba(0,0,0,0.4);border:1px solid ${taken?'rgba(255,0,102,0.3)':'var(--border)'};color:${taken?'var(--g3)':'var(--text2)'};font-size:0.68rem;padding:0.25rem 0.65rem;border-radius:3px;font-family:var(--font-mono)">${slot}${taken?' [TAKEN]':''}</span>`;
         }).join('')}
       </div>
     </div>`:''}
     ${!isMentor&&(u.learnSkills||[]).length>0?`
     <div class="profile-section">
-      <h3>TARGET DOMAINS</h3>
+      <h3>TOPICS I'M LEARNING</h3>
       <div style="display:flex;flex-wrap:wrap;gap:0.35rem">
         ${(u.learnSkills||[]).map(s=>`<span class="skill-tag" style="color:var(--g);border-color:rgba(0,255,136,0.2)">${s}</span>`).join('')}
       </div>
     </div>`:''}
     <div class="profile-section">
-      <h3>CONTACT NODE</h3>
+      <h3>CONTACT</h3>
       <div style="font-size:0.76rem;color:var(--text2);font-family:var(--font-code)">${u.email}</div>
     </div>
   `;
@@ -1881,7 +1880,7 @@ function showToast(msg, isError=false) {
 
 function prepTip(name, skills) {
   const tip = skills.split(',')[0].trim();
-  showToast(`// INTEL: Prepare 2 specific ${tip} questions for ${name}`);
+  showToast(`// TIP: Prepare 2 specific ${tip} questions for ${name}`);
 }
 
 document.getElementById('bookingOverlay').addEventListener('click', function(e) {
@@ -1892,3 +1891,5 @@ loadMentors();
 </script>
 </body>
 </html>
+mentorlink (3).html
+Displaying mentorlink (3).html.
