@@ -1,0 +1,1894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MentorLink — Neural Access</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Bebas+Neue&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #020409;
+      --surface: rgba(4,12,26,0.92);
+      --surface2: rgba(6,18,38,0.85);
+      --border: rgba(0,255,136,0.12);
+      --border-hot: rgba(0,255,136,0.45);
+      --g: #00ff88;
+      --g2: #00ccff;
+      --g3: #ff0066;
+      --g-dim: rgba(0,255,136,0.06);
+      --g-glow: rgba(0,255,136,0.18);
+      --amber: #ffcc00;
+      --text: #c8ffe8;
+      --text2: #5a9980;
+      --muted: #2a4a38;
+      --danger: #ff0066;
+      --r: 6px;
+      --font-mono: 'Share Tech Mono', monospace;
+      --font-display: 'Bebas Neue', sans-serif;
+      --font-code: 'Space Mono', monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      min-height: 100vh;
+      overflow-x: hidden;
+      cursor: crosshair;
+    }
+
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--g); }
+
+    /* ====== CANVAS BG ====== */
+    #neuralCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ====== SCANLINES ====== */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,0.08) 2px,
+        rgba(0,0,0,0.08) 4px
+      );
+    }
+
+    /* ====== VIGNETTE ====== */
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center,
+        transparent 50%,
+        rgba(0,0,0,0.65) 100%
+      );
+    }
+
+    /* ====== CRT FLICKER ====== */
+    @keyframes crt-flicker {
+      0%,100% { opacity: 1; }
+      92% { opacity: 1; }
+      93% { opacity: 0.92; }
+      94% { opacity: 1; }
+      97% { opacity: 0.95; }
+      98% { opacity: 1; }
+    }
+    body { animation: crt-flicker 8s infinite; }
+
+    #app { position: relative; z-index: 2; }
+
+    /* ====== GLITCH TEXT ====== */
+    @keyframes glitch-1 {
+      0%,100% { clip-path: inset(0 0 95% 0); transform: translate(-3px, 0); }
+      20% { clip-path: inset(30% 0 50% 0); transform: translate(3px, 0); }
+      40% { clip-path: inset(70% 0 10% 0); transform: translate(-2px, 0); }
+      60% { clip-path: inset(10% 0 80% 0); transform: translate(2px, 0); }
+      80% { clip-path: inset(50% 0 30% 0); transform: translate(-1px, 0); }
+    }
+    @keyframes glitch-2 {
+      0%,100% { clip-path: inset(60% 0 20% 0); transform: translate(3px, 0); }
+      25% { clip-path: inset(10% 0 70% 0); transform: translate(-3px, 0); }
+      50% { clip-path: inset(80% 0 5% 0); transform: translate(2px, 0); }
+      75% { clip-path: inset(25% 0 55% 0); transform: translate(-2px, 0); }
+    }
+    .glitch-wrap { position: relative; display: inline-block; }
+    .glitch-wrap::before,
+    .glitch-wrap::after {
+      content: attr(data-text);
+      position: absolute;
+      inset: 0;
+      font: inherit;
+      letter-spacing: inherit;
+    }
+    .glitch-wrap::before {
+      color: var(--g3);
+      animation: glitch-1 4s infinite steps(1);
+      opacity: 0.7;
+    }
+    .glitch-wrap::after {
+      color: var(--g2);
+      animation: glitch-2 4s infinite steps(1);
+      opacity: 0.7;
+    }
+
+    /* ====== AUTH SCREENS ====== */
+    .auth-screen {
+      display: none;
+      min-height: 100vh;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      flex-direction: column;
+    }
+    .auth-screen.active { display: flex; }
+
+    /* ====== TERMINAL BOOT LOGO ====== */
+    .boot-logo {
+      font-family: var(--font-display);
+      font-size: clamp(3rem, 8vw, 6rem);
+      letter-spacing: 0.15em;
+      color: var(--g);
+      text-shadow: 0 0 20px var(--g), 0 0 60px rgba(0,255,136,0.3);
+      margin-bottom: 0.5rem;
+      line-height: 1;
+    }
+    .boot-sub {
+      font-size: 0.72rem;
+      color: var(--text2);
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      margin-bottom: 3rem;
+    }
+    .boot-sub::before { content: '[ '; }
+    .boot-sub::after { content: ' ]'; }
+
+    /* ====== AUTH CARD = TERMINAL WINDOW ====== */
+    .auth-card {
+      background: var(--surface);
+      border: 1px solid var(--border-hot);
+      border-radius: var(--r);
+      width: 100%;
+      max-width: 440px;
+      box-shadow:
+        0 0 0 1px rgba(0,255,136,0.04),
+        0 0 40px rgba(0,255,136,0.08),
+        0 0 100px rgba(0,255,136,0.04),
+        inset 0 0 40px rgba(0,0,0,0.5);
+      animation: termIn 0.4s cubic-bezier(0.16,1,0.3,1);
+      overflow: hidden;
+    }
+    @keyframes termIn {
+      from { opacity: 0; transform: scale(0.97) translateY(12px); filter: blur(4px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); filter: blur(0); }
+    }
+
+    .term-titlebar {
+      background: rgba(0,255,136,0.07);
+      border-bottom: 1px solid var(--border);
+      padding: 0.55rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .term-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+    }
+    .term-dot-r { background: var(--g3); box-shadow: 0 0 6px var(--g3); }
+    .term-dot-y { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+    .term-dot-g { background: var(--g); box-shadow: 0 0 6px var(--g); }
+    .term-title {
+      font-size: 0.68rem;
+      color: var(--text2);
+      letter-spacing: 0.12em;
+      flex: 1;
+      text-align: center;
+    }
+    .term-body { padding: 1.75rem; }
+
+    .auth-prompt {
+      font-size: 0.7rem;
+      color: var(--text2);
+      margin-bottom: 1.75rem;
+      line-height: 1.7;
+    }
+    .auth-prompt .cmd { color: var(--g); }
+
+    /* ====== ROLE SELECT ====== */
+    .role-select { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; margin-bottom: 1.5rem; }
+    .role-card {
+      background: var(--g-dim);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 1.1rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .role-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, transparent 40%, rgba(0,255,136,0.04));
+    }
+    .role-card:hover { border-color: var(--border-hot); }
+    .role-card.selected {
+      border-color: var(--g);
+      background: rgba(0,255,136,0.08);
+      box-shadow: 0 0 20px rgba(0,255,136,0.1), inset 0 0 20px rgba(0,255,136,0.03);
+    }
+    .role-card .role-icon {
+      font-size: 1.6rem;
+      display: block;
+      margin-bottom: 0.5rem;
+      filter: grayscale(1);
+      transition: filter 0.2s;
+    }
+    .role-card.selected .role-icon { filter: grayscale(0); }
+    .role-card .role-name {
+      font-family: var(--font-display);
+      font-size: 1.1rem;
+      letter-spacing: 0.08em;
+      color: var(--g);
+    }
+    .role-card .role-desc { color: var(--text2); font-size: 0.63rem; margin-top: 0.25rem; }
+
+    /* ====== FIELDS ====== */
+    .field { margin-bottom: 1rem; }
+    .field label {
+      display: block;
+      font-size: 0.62rem;
+      color: var(--text2);
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      margin-bottom: 0.4rem;
+    }
+    .field label::before { content: '// '; color: var(--g); }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      background: rgba(0,0,0,0.4);
+      border: 1px solid var(--border);
+      color: var(--g);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      padding: 0.65rem 0.9rem;
+      border-radius: var(--r);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      resize: none;
+      caret-color: var(--g);
+    }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      border-color: var(--g);
+      box-shadow: 0 0 0 3px rgba(0,255,136,0.07), inset 0 0 12px rgba(0,255,136,0.03);
+    }
+    .field input::placeholder { color: var(--muted); }
+    .field select option { background: #020409; color: var(--g); }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+
+    /* ====== TAGS ====== */
+    .tags-input-wrap {
+      background: rgba(0,0,0,0.4);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 0.5rem;
+      min-height: 76px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      align-content: flex-start;
+      cursor: text;
+      transition: border-color 0.2s;
+    }
+    .tags-input-wrap:focus-within {
+      border-color: var(--g);
+      box-shadow: 0 0 0 3px rgba(0,255,136,0.06);
+    }
+    .tag-pill {
+      background: rgba(0,255,136,0.08);
+      border: 1px solid rgba(0,255,136,0.3);
+      color: var(--g);
+      font-size: 0.68rem;
+      padding: 0.18rem 0.55rem;
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      font-family: var(--font-code);
+    }
+    .tag-pill button { background: none; border: none; color: inherit; cursor: pointer; opacity: 0.6; font-size: 0.8rem; }
+    .tag-pill button:hover { opacity: 1; }
+    .tags-input {
+      background: none; border: none; outline: none;
+      color: var(--g); font-family: var(--font-mono); font-size: 0.78rem;
+      flex: 1; min-width: 80px; caret-color: var(--g);
+    }
+
+    /* ====== SLOTS BUILDER ====== */
+    .slots-builder { display: flex; flex-direction: column; gap: 0.5rem; }
+    .slot-row { display: flex; gap: 0.5rem; align-items: center; }
+    .slot-row select, .slot-row input { flex: 1; padding: 0.48rem 0.65rem; font-size: 0.75rem; }
+    .slot-row .remove-slot {
+      background: none; border: 1px solid var(--border);
+      color: var(--text2); border-radius: var(--r);
+      padding: 0.38rem 0.6rem; cursor: pointer;
+      transition: all 0.18s; font-size: 0.82rem;
+    }
+    .slot-row .remove-slot:hover { border-color: var(--g3); color: var(--g3); }
+    .add-slot-btn {
+      background: none; border: 1px dashed var(--border);
+      color: var(--text2); font-family: var(--font-mono);
+      font-size: 0.72rem; padding: 0.5rem; border-radius: var(--r);
+      cursor: pointer; transition: all 0.18s; display: flex;
+      align-items: center; justify-content: center; gap: 0.35rem;
+    }
+    .add-slot-btn:hover { border-color: var(--g); color: var(--g); }
+
+    /* ====== PROGRESS ====== */
+    .progress-wrap { margin-bottom: 1.75rem; }
+    .progress-steps { display: flex; gap: 0.3rem; margin-bottom: 0.5rem; }
+    .progress-step {
+      flex: 1; height: 2px;
+      background: var(--border);
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+    .progress-step.done {
+      background: var(--g);
+      box-shadow: 0 0 8px var(--g);
+    }
+    .progress-label { font-size: 0.65rem; color: var(--text2); display: flex; justify-content: space-between; }
+
+    /* ====== BUTTONS ====== */
+    .btn-full {
+      width: 100%;
+      padding: 0.82rem;
+      border-radius: var(--r);
+      font-family: var(--font-display);
+      font-size: 1rem;
+      letter-spacing: 0.12em;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-full::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent);
+      transform: translateX(-100%);
+      transition: transform 0.4s;
+    }
+    .btn-full:hover::after { transform: translateX(100%); }
+    .btn-green {
+      background: var(--g);
+      color: #020409;
+      box-shadow: 0 0 20px rgba(0,255,136,0.25);
+    }
+    .btn-green:hover { box-shadow: 0 0 30px rgba(0,255,136,0.4); }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text2);
+      margin-top: 0.6rem;
+    }
+    .btn-outline:hover { border-color: var(--g); color: var(--g); }
+
+    .auth-switch {
+      text-align: center; margin-top: 1.5rem;
+      font-size: 0.72rem; color: var(--text2);
+    }
+    .auth-switch a { color: var(--g); text-decoration: none; cursor: pointer; }
+    .auth-switch a:hover { text-shadow: 0 0 8px var(--g); }
+
+    .form-error {
+      background: rgba(255,0,102,0.07);
+      border: 1px solid rgba(255,0,102,0.25);
+      color: var(--g3);
+      font-size: 0.72rem;
+      padding: 0.6rem 0.9rem;
+      border-radius: var(--r);
+      margin-bottom: 1rem;
+      display: none;
+    }
+    .form-error.visible { display: block; }
+
+    /* ====== MAIN APP ====== */
+    .main-screen { display: none; }
+    .main-screen.active { display: block; }
+
+    /* ====== TOP NAV ====== */
+    .topnav {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(2,4,9,0.88);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      height: 56px;
+      display: flex;
+      align-items: center;
+      padding: 0 1.5rem;
+      gap: 1rem;
+    }
+    .topnav::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--g), transparent);
+      opacity: 0.5;
+    }
+    .topnav-logo {
+      font-family: var(--font-display);
+      font-size: 1.4rem;
+      letter-spacing: 0.15em;
+      color: var(--g);
+      text-shadow: 0 0 12px rgba(0,255,136,0.5);
+      flex-shrink: 0;
+    }
+    .topnav-logo span { color: var(--text2); }
+
+    .topnav-tabs {
+      display: flex; gap: 0.15rem;
+      flex: 1; justify-content: center;
+    }
+    .topnav-tab {
+      background: none; border: none;
+      color: var(--text2);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 0.4rem 0.9rem;
+      border-radius: var(--r);
+      cursor: pointer;
+      transition: all 0.18s;
+      display: flex; align-items: center; gap: 0.4rem;
+      letter-spacing: 0.05em;
+    }
+    .topnav-tab:hover { color: var(--text); background: var(--g-dim); }
+    .topnav-tab.active {
+      color: var(--g);
+      background: var(--g-dim);
+      border: 1px solid var(--border);
+      text-shadow: 0 0 8px rgba(0,255,136,0.5);
+    }
+    .badge {
+      background: var(--g); color: #020409;
+      font-size: 0.58rem; font-weight: 700;
+      border-radius: 2px; padding: 1px 5px; display: none;
+    }
+    .badge.show { display: inline; }
+
+    .user-pill {
+      display: flex; align-items: center; gap: 0.5rem;
+      background: var(--g-dim);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 0.3rem 0.75rem 0.3rem 0.4rem;
+      cursor: pointer;
+      transition: all 0.18s; flex-shrink: 0;
+    }
+    .user-pill:hover { border-color: var(--g); box-shadow: 0 0 10px rgba(0,255,136,0.1); }
+    .user-avatar {
+      width: 24px; height: 24px;
+      border-radius: 2px;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-display);
+      font-size: 0.85rem;
+    }
+    .user-name { font-size: 0.68rem; color: var(--text2); }
+
+    /* ====== HERO ====== */
+    .hero-section {
+      text-align: center;
+      padding: 5rem 1.5rem 3rem;
+      position: relative;
+    }
+    .hero-eyebrow {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      background: rgba(0,255,136,0.06);
+      border: 1px solid var(--border);
+      color: var(--g2);
+      font-size: 0.65rem;
+      letter-spacing: 0.22em; text-transform: uppercase;
+      padding: 0.3rem 1rem; border-radius: 2px; margin-bottom: 2rem;
+    }
+    .hero-eyebrow .pulse {
+      width: 5px; height: 5px;
+      background: var(--g2);
+      border-radius: 50%;
+      animation: pulse-dot 1.5s infinite;
+    }
+    @keyframes pulse-dot {
+      0%,100% { opacity:1; box-shadow: 0 0 0 0 var(--g2); }
+      50% { opacity:0.6; box-shadow: 0 0 0 5px transparent; }
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(3.5rem, 8vw, 7rem);
+      letter-spacing: 0.05em;
+      line-height: 0.9;
+      margin-bottom: 1.5rem;
+      color: var(--g);
+      text-shadow: 0 0 40px rgba(0,255,136,0.2), 0 0 80px rgba(0,255,136,0.06);
+    }
+    .hero-title .line2 {
+      display: block;
+      font-size: 0.6em;
+      color: var(--text2);
+      letter-spacing: 0.2em;
+      font-family: var(--font-mono);
+      text-shadow: none;
+      margin-top: 0.5rem;
+    }
+
+    .hero-section p {
+      color: var(--text2);
+      max-width: 500px;
+      margin: 0 auto 2.5rem;
+      font-size: 0.8rem;
+      line-height: 1.8;
+    }
+
+    .hero-stats {
+      display: inline-flex; gap: 0;
+      background: rgba(0,0,0,0.5);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      overflow: hidden;
+    }
+    .hero-stat {
+      padding: 1rem 2rem;
+      border-right: 1px solid var(--border);
+      position: relative;
+    }
+    .hero-stat:last-child { border-right: none; }
+    .hero-stat::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: var(--g);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .hero-stat:hover::before { opacity: 1; }
+    .hero-stat .num {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      color: var(--g);
+      letter-spacing: 0.05em;
+      text-shadow: 0 0 15px rgba(0,255,136,0.4);
+    }
+    .hero-stat .lbl { font-size: 0.6rem; color: var(--text2); letter-spacing: 0.15em; text-transform: uppercase; margin-top: 0.1rem; }
+
+    /* ====== CONTROLS ====== */
+    .controls-bar {
+      max-width: 1000px; margin: 0 auto 2rem; padding: 0 1.5rem;
+      display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;
+    }
+    .search-box { flex: 1; min-width: 200px; position: relative; }
+    .search-box::before {
+      content: '>';
+      position: absolute;
+      left: 0.85rem; top: 50%;
+      transform: translateY(-50%);
+      color: var(--g);
+      font-size: 0.85rem;
+      pointer-events: none;
+    }
+    .search-box input {
+      width: 100%;
+      background: rgba(0,0,0,0.4);
+      border: 1px solid var(--border);
+      color: var(--g);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      padding: 0.62rem 1rem 0.62rem 2rem;
+      border-radius: var(--r);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      caret-color: var(--g);
+    }
+    .search-box input:focus {
+      border-color: var(--g);
+      box-shadow: 0 0 0 3px rgba(0,255,136,0.06);
+    }
+    .search-box input::placeholder { color: var(--muted); }
+
+    .chip {
+      background: rgba(0,0,0,0.4);
+      border: 1px solid var(--border);
+      color: var(--text2);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      padding: 0.55rem 0.9rem;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: all 0.18s;
+      white-space: nowrap;
+      letter-spacing: 0.05em;
+    }
+    .chip:hover { border-color: var(--g); color: var(--g); }
+    .chip.on {
+      background: rgba(0,255,136,0.08);
+      border-color: var(--g);
+      color: var(--g);
+      box-shadow: 0 0 10px rgba(0,255,136,0.1);
+    }
+
+    /* ====== CARD GRID ====== */
+    .card-grid {
+      max-width: 1000px; margin: 0 auto;
+      padding: 0 1.5rem 6rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 1rem;
+    }
+
+    /* ====== MENTOR CARD ====== */
+    .mcard {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      overflow: hidden;
+      transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
+      animation: cardIn 0.4s cubic-bezier(0.16,1,0.3,1) both;
+      display: flex; flex-direction: column;
+      position: relative;
+    }
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(16px); filter: blur(2px); }
+      to   { opacity: 1; transform: translateY(0); filter: blur(0); }
+    }
+    .mcard::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--g), transparent);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .mcard:hover {
+      transform: translateY(-5px);
+      border-color: rgba(0,255,136,0.35);
+      box-shadow:
+        0 0 0 1px rgba(0,255,136,0.08),
+        0 12px 40px rgba(0,0,0,0.6),
+        0 0 30px rgba(0,255,136,0.06);
+    }
+    .mcard:hover::before { opacity: 1; }
+
+    /* Card header: scan stripe */
+    .mcard-scan {
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--g), transparent);
+      opacity: 0;
+      transition: opacity 0.3s;
+      flex-shrink: 0;
+    }
+    .mcard:hover .mcard-scan { opacity: 0.6; }
+
+    .mcard-top {
+      padding: 1.2rem 1.2rem 0.9rem;
+      display: flex; gap: 0.9rem; align-items: flex-start;
+    }
+    .mavatar {
+      width: 46px; height: 46px;
+      border-radius: 4px;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+      letter-spacing: 0.05em;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .mavatar .online-dot {
+      position: absolute; bottom: -2px; right: -2px;
+      width: 8px; height: 8px;
+      background: var(--g);
+      border: 2px solid var(--bg);
+      border-radius: 50%;
+      box-shadow: 0 0 6px var(--g);
+      animation: pulse-dot 2s infinite;
+    }
+    .mcard-info { flex: 1; min-width: 0; }
+    .mcard-name {
+      font-family: var(--font-code);
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .mcard-role {
+      font-size: 0.67rem; color: var(--text2);
+      margin-top: 0.1rem;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .mcard-avail {
+      display: flex; align-items: center; gap: 0.3rem;
+      margin-top: 0.45rem; font-size: 0.65rem;
+    }
+    .avail-dot {
+      width: 5px; height: 5px; border-radius: 50%;
+      background: var(--g); box-shadow: 0 0 4px var(--g);
+      animation: pulse-dot 2s infinite; flex-shrink: 0;
+    }
+    .avail-dot.none { background: var(--muted); box-shadow: none; animation: none; }
+
+    .mcard-skills {
+      padding: 0 1.2rem 0.9rem;
+      display: flex; flex-wrap: wrap; gap: 0.3rem;
+    }
+    .skill-tag {
+      background: rgba(0,255,136,0.05);
+      border: 1px solid var(--border);
+      color: var(--text2);
+      font-size: 0.6rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 2px;
+      letter-spacing: 0.06em;
+      font-family: var(--font-code);
+    }
+
+    .mcard-slots { padding: 0 1.2rem 0.9rem; flex: 1; }
+    .slots-label {
+      font-size: 0.6rem; color: var(--text2);
+      letter-spacing: 0.15em; text-transform: uppercase;
+      margin-bottom: 0.5rem;
+    }
+    .slots-label::before { content: '// '; color: var(--g); }
+    .slot-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+    .slot-chip {
+      background: rgba(0,0,0,0.4);
+      border: 1px solid var(--border);
+      color: var(--text2);
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      padding: 0.25rem 0.55rem;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .slot-chip:hover:not(.booked):not(.mine) {
+      border-color: var(--g); color: var(--g);
+      background: rgba(0,255,136,0.06);
+      box-shadow: 0 0 8px rgba(0,255,136,0.1);
+    }
+    .slot-chip.booked { text-decoration: line-through; opacity: 0.25; cursor: default; }
+    .slot-chip.mine {
+      border-color: var(--g2); color: var(--g2);
+      background: rgba(0,204,255,0.06);
+      cursor: default;
+      box-shadow: 0 0 8px rgba(0,204,255,0.1);
+    }
+
+    .mcard-foot {
+      padding: 0.8rem 1.2rem;
+      border-top: 1px solid var(--border);
+      display: flex; gap: 0.5rem;
+      background: rgba(0,0,0,0.2);
+    }
+    .foot-btn {
+      flex: 1; padding: 0.5rem;
+      border-radius: var(--r);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      cursor: pointer; border: none;
+      transition: all 0.18s;
+      display: flex; align-items: center; justify-content: center; gap: 0.35rem;
+      letter-spacing: 0.04em;
+    }
+    .foot-btn-primary { background: var(--g); color: #020409; font-weight: 700; }
+    .foot-btn-primary:hover { box-shadow: 0 0 16px rgba(0,255,136,0.3); }
+    .foot-btn-ghost {
+      background: rgba(0,0,0,0.3);
+      color: var(--text2);
+      border: 1px solid var(--border);
+    }
+    .foot-btn-ghost:hover { color: var(--g2); border-color: var(--g2); }
+
+    /* ====== SESSIONS VIEW ====== */
+    .sessions-view {
+      max-width: 720px; margin: 0 auto;
+      padding: 2.5rem 1.5rem 6rem; display: none;
+    }
+    .sessions-view.active { display: block; }
+
+    .view-heading {
+      font-family: var(--font-display);
+      font-size: 2.5rem;
+      letter-spacing: 0.08em;
+      color: var(--g);
+      text-shadow: 0 0 20px rgba(0,255,136,0.2);
+      margin-bottom: 0.25rem;
+    }
+    .view-sub { color: var(--text2); font-size: 0.72rem; margin-bottom: 2rem; }
+
+    .session-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 1.2rem;
+      display: flex; align-items: center; gap: 1rem;
+      margin-bottom: 0.75rem;
+      animation: cardIn 0.3s ease both;
+      transition: border-color 0.2s;
+      position: relative; overflow: hidden;
+    }
+    .session-card::before {
+      content: '';
+      position: absolute; left: 0; top: 0; bottom: 0;
+      width: 2px;
+      background: var(--g);
+      box-shadow: 0 0 8px var(--g);
+    }
+    .session-card:hover { border-color: rgba(0,255,136,0.3); }
+    .session-info { flex: 1; }
+    .session-name { font-family: var(--font-code); font-weight: 700; font-size: 0.88rem; margin-bottom: 0.15rem; }
+    .session-meta { font-size: 0.68rem; color: var(--text2); }
+    .session-time-chip {
+      background: rgba(0,204,255,0.06);
+      border: 1px solid rgba(0,204,255,0.2);
+      color: var(--g2);
+      font-size: 0.7rem;
+      padding: 0.32rem 0.72rem;
+      border-radius: 3px;
+      white-space: nowrap;
+      font-family: var(--font-mono);
+    }
+    .cancel-btn {
+      background: none; border: 1px solid var(--border);
+      color: var(--text2); font-family: var(--font-mono);
+      font-size: 0.66rem; padding: 0.32rem 0.65rem;
+      border-radius: 3px; cursor: pointer; transition: all 0.18s;
+    }
+    .cancel-btn:hover { border-color: var(--g3); color: var(--g3); }
+
+    .empty-box {
+      text-align: center; padding: 5rem 2rem;
+      color: var(--muted);
+    }
+    .empty-icon {
+      font-size: 2.5rem; margin-bottom: 1rem;
+      display: block; opacity: 0.3;
+    }
+    .empty-box p { font-size: 0.78rem; color: var(--text2); }
+    .empty-box .hint { font-size: 0.68rem; color: var(--muted); margin-top: 0.4rem; }
+
+    /* ====== PROFILE VIEW ====== */
+    .profile-view {
+      max-width: 720px; margin: 0 auto;
+      padding: 2.5rem 1.5rem 6rem; display: none;
+    }
+    .profile-view.active { display: block; }
+
+    .profile-header-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 1.75rem;
+      display: flex; gap: 1.25rem; align-items: center;
+      margin-bottom: 1.1rem;
+      position: relative; overflow: hidden;
+    }
+    .profile-header-card::after {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--g), transparent);
+    }
+    .profile-avatar {
+      width: 64px; height: 64px;
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-display); font-size: 1.8rem;
+      flex-shrink: 0;
+      box-shadow: 0 0 20px rgba(0,0,0,0.5);
+    }
+    .profile-info h2 { font-family: var(--font-code); font-weight: 700; font-size: 1.1rem; letter-spacing: -0.01em; }
+    .profile-info .role { color: var(--text2); font-size: 0.72rem; margin-top: 0.2rem; }
+    .profile-info .type-badge {
+      display: inline-block; margin-top: 0.4rem;
+      background: rgba(0,255,136,0.06);
+      border: 1px solid var(--border);
+      color: var(--g); font-size: 0.62rem;
+      padding: 0.15rem 0.55rem; border-radius: 2px; letter-spacing: 0.1em;
+    }
+    .profile-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 1.2rem; margin-bottom: 0.9rem;
+    }
+    .profile-section h3 {
+      font-family: var(--font-code); font-weight: 700;
+      font-size: 0.8rem; margin-bottom: 1rem;
+      display: flex; align-items: center; gap: 0.5rem;
+      color: var(--g);
+    }
+    .profile-section h3::before { content: '$ '; opacity: 0.6; }
+    .profile-stat-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 0.7rem; }
+    .profile-stat {
+      background: rgba(0,0,0,0.3); border-radius: 4px;
+      border: 1px solid var(--border);
+      padding: 0.9rem; text-align: center;
+    }
+    .profile-stat .val {
+      font-family: var(--font-display); font-size: 1.8rem;
+      color: var(--g); letter-spacing: 0.05em;
+      text-shadow: 0 0 10px rgba(0,255,136,0.3);
+    }
+    .profile-stat .lbl { font-size: 0.6rem; color: var(--text2); margin-top: 0.1rem; letter-spacing: 0.1em; text-transform: uppercase; }
+
+    .logout-btn {
+      width: 100%; padding: 0.7rem;
+      border-radius: var(--r);
+      font-family: var(--font-display);
+      font-size: 0.95rem; letter-spacing: 0.1em;
+      cursor: pointer; border: 1px solid rgba(255,0,102,0.2);
+      background: transparent; color: var(--g3);
+      transition: all 0.2s; margin-top: 1rem;
+    }
+    .logout-btn:hover { background: rgba(255,0,102,0.07); border-color: var(--g3); box-shadow: 0 0 15px rgba(255,0,102,0.1); }
+
+    /* ====== MODAL ====== */
+    .overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.82);
+      backdrop-filter: blur(10px);
+      z-index: 200;
+      display: none; align-items: center; justify-content: center; padding: 1rem;
+    }
+    .overlay.open { display: flex; }
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border-hot);
+      border-radius: var(--r);
+      padding: 0;
+      max-width: 420px; width: 100%;
+      animation: termIn 0.28s cubic-bezier(0.16,1,0.3,1);
+      overflow: hidden;
+      box-shadow: 0 0 50px rgba(0,255,136,0.1);
+    }
+    .modal-box h2 {
+      font-family: var(--font-display); font-size: 1.3rem;
+      letter-spacing: 0.08em; margin-bottom: 0.4rem;
+      color: var(--g);
+    }
+    .modal-box p { color: var(--text2); font-size: 0.75rem; line-height: 1.65; margin-bottom: 1.2rem; }
+    .modal-inner { padding: 2rem; }
+    .modal-detail-box {
+      background: rgba(0,0,0,0.4);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1rem; margin-bottom: 1.2rem;
+      font-size: 0.73rem;
+    }
+    .modal-detail-box .row { display: flex; justify-content: space-between; margin-bottom: 0.5rem; }
+    .modal-detail-box .row:last-child { margin-bottom: 0; }
+    .modal-detail-box .row .k { color: var(--text2); }
+    .modal-detail-box .row .k::before { content: '>> '; color: var(--g); }
+    .modal-detail-box .row .v { color: var(--g); }
+    .modal-btns { display: flex; gap: 0.65rem; }
+    .modal-btns button { flex: 1; }
+    .mbtn {
+      padding: 0.7rem; border-radius: var(--r);
+      font-family: var(--font-display); font-size: 0.95rem;
+      letter-spacing: 0.08em;
+      cursor: pointer; border: none; transition: all 0.18s;
+    }
+    .mbtn-cancel { background: rgba(0,0,0,0.4); color: var(--text2); border: 1px solid var(--border); }
+    .mbtn-cancel:hover { color: var(--text); }
+    .mbtn-confirm { background: var(--g); color: #020409; }
+    .mbtn-confirm:hover { box-shadow: 0 0 20px rgba(0,255,136,0.3); }
+
+    /* ====== TOAST ====== */
+    .toast {
+      position: fixed; bottom: 1.75rem; right: 1.75rem; z-index: 500;
+      background: rgba(2,4,9,0.95);
+      border: 1px solid var(--g);
+      color: var(--g);
+      font-size: 0.74rem;
+      padding: 0.75rem 1.1rem;
+      border-radius: var(--r);
+      display: flex; align-items: center; gap: 0.5rem;
+      box-shadow: 0 0 20px rgba(0,255,136,0.15), 0 8px 32px rgba(0,0,0,0.5);
+      transform: translateY(80px) scale(0.95);
+      opacity: 0;
+      transition: all 0.35s cubic-bezier(0.34,1.56,0.64,1);
+      pointer-events: none; max-width: 340px;
+      font-family: var(--font-mono);
+    }
+    .toast.show { transform: translateY(0) scale(1); opacity: 1; }
+    .toast.error { border-color: var(--g3); color: var(--g3); box-shadow: 0 0 20px rgba(255,0,102,0.15); }
+    .toast-prefix { color: var(--text2); font-size: 0.65rem; }
+
+    /* ====== MISC ====== */
+    .browse-wrap { display: block; }
+    .browse-wrap.hidden { display: none; }
+    .no-results {
+      grid-column: 1 / -1; text-align: center;
+      padding: 4rem 2rem; color: var(--text2); font-size: 0.78rem; display: none;
+    }
+    .no-results.show { display: block; }
+    .no-results .no-icon { font-size: 2rem; color: var(--muted); display: block; margin-bottom: 0.75rem; }
+
+    .divider { height: 1px; background: var(--border); margin: 1.25rem 0; }
+
+    @media (max-width: 600px) {
+      .topnav-tabs .topnav-tab span.label { display: none; }
+      .hero-title { font-size: clamp(2.5rem,12vw,4rem); }
+      .hero-stat { padding: 0.8rem 1.3rem; }
+    }
+
+    /* Typing cursor blink */
+    @keyframes cursor-blink {
+      0%,100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+    .cursor-blink::after {
+      content: '_';
+      color: var(--g);
+      animation: cursor-blink 1s infinite;
+    }
+
+    /* ====== AUTH TITLE (terminal style) ====== */
+    .auth-title {
+      font-family: var(--font-display);
+      font-size: 1.8rem;
+      letter-spacing: 0.1em;
+      color: var(--g);
+      margin-bottom: 0.3rem;
+      text-shadow: 0 0 15px rgba(0,255,136,0.3);
+    }
+    .auth-subtitle {
+      color: var(--text2); font-size: 0.73rem;
+      margin-bottom: 1.75rem; line-height: 1.65;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="neuralCanvas"></canvas>
+<div class="scanlines"></div>
+<div class="vignette"></div>
+
+<div id="app">
+
+<!-- ==================== LANDING ==================== -->
+<div class="auth-screen active" id="landingScreen">
+  <div class="boot-logo glitch-wrap" data-text="MENTORLINK">MENTORLINK</div>
+  <div class="boot-sub">Neural Access Portal v2.4.1</div>
+  <div class="auth-card">
+    <div class="term-titlebar">
+      <div class="term-dot term-dot-r"></div>
+      <div class="term-dot term-dot-y"></div>
+      <div class="term-dot term-dot-g"></div>
+      <div class="term-title">auth.mentorlink.io — secure session</div>
+    </div>
+    <div class="term-body">
+      <div class="auth-prompt">
+        <span class="cmd">$ connect --host mentorlink.io</span><br>
+        <span style="opacity:0.5">Establishing encrypted tunnel...<br>Identity verification required.</span>
+      </div>
+      <div class="form-error" id="loginError"></div>
+      <div class="field">
+        <label>Operator ID</label>
+        <input type="email" id="loginEmail" placeholder="operative@domain.com">
+      </div>
+      <div class="field">
+        <label>Access Key</label>
+        <input type="password" id="loginPassword" placeholder="••••••••••••">
+      </div>
+      <button class="btn-full btn-green" onclick="doLogin()">AUTHENTICATE →</button>
+      <button class="btn-full btn-outline" onclick="goTo('signupScreen')">REGISTER NEW OPERATIVE</button>
+      <div class="auth-switch">
+        <span style="color:var(--muted)">// Demo: any email + password "demo123"</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SIGNUP ==================== -->
+<div class="auth-screen" id="signupScreen">
+  <div class="boot-logo glitch-wrap" data-text="MENTORLINK">MENTORLINK</div>
+  <div class="boot-sub">New Operative Registration</div>
+  <div class="auth-card" style="max-width:460px">
+    <div class="term-titlebar">
+      <div class="term-dot term-dot-r"></div>
+      <div class="term-dot term-dot-y"></div>
+      <div class="term-dot term-dot-g"></div>
+      <div class="term-title">register.mentorlink.io — creating profile</div>
+    </div>
+    <div class="term-body">
+      <div class="progress-wrap" id="signupProgress">
+        <div class="progress-steps">
+          <div class="progress-step done" id="ps1"></div>
+          <div class="progress-step" id="ps2"></div>
+          <div class="progress-step" id="ps3"></div>
+        </div>
+        <div class="progress-label">
+          <span id="stepLabel">// STEP 1 of 3 — Role Classification</span>
+          <span id="stepCount">01/03</span>
+        </div>
+      </div>
+
+      <!-- STEP 1 -->
+      <div id="step1">
+        <div class="auth-title">CLASSIFY</div>
+        <div class="auth-subtitle">Select your operative classification within the network.</div>
+        <div class="role-select">
+          <div class="role-card selected" id="roleLearner" onclick="selectRole('learner')">
+            <div class="role-icon">🎯</div>
+            <div class="role-name">SEEKER</div>
+            <div class="role-desc">Acquire skills from experts</div>
+          </div>
+          <div class="role-card" id="roleMentor" onclick="selectRole('mentor')">
+            <div class="role-icon">🧠</div>
+            <div class="role-name">SAGE</div>
+            <div class="role-desc">Transmit expertise to others</div>
+          </div>
+        </div>
+        <button class="btn-full btn-green" onclick="nextStep(2)">PROCEED →</button>
+      </div>
+
+      <!-- STEP 2 -->
+      <div id="step2" style="display:none">
+        <div class="auth-title">IDENTIFY</div>
+        <div class="auth-subtitle">Operative credentials for network registry.</div>
+        <div class="form-error" id="step2Error"></div>
+        <div class="field-row">
+          <div class="field"><label>Handle</label><input type="text" id="firstName" placeholder="Alex"></div>
+          <div class="field"><label>Surname</label><input type="text" id="lastName" placeholder="Rivera"></div>
+        </div>
+        <div class="field"><label>Contact Node</label><input type="email" id="signupEmail" placeholder="you@domain.com"></div>
+        <div class="field"><label>Cipher Key</label><input type="password" id="signupPassword" placeholder="Min 6 chars"></div>
+        <button class="btn-full btn-green" onclick="nextStep(3)" style="margin-top:0.25rem">PROCEED →</button>
+        <button class="btn-full btn-outline" onclick="nextStep(1)">← BACK</button>
+      </div>
+
+      <!-- STEP 3a: Learner -->
+      <div id="step3Learner" style="display:none">
+        <div class="auth-title">CONFIGURE</div>
+        <div class="auth-subtitle">Define your mission parameters and target knowledge domains.</div>
+        <div class="field">
+          <label>Target Domains</label>
+          <div class="tags-input-wrap" id="learnTags" onclick="focusTagInput('learnTagInput')">
+            <input class="tags-input" id="learnTagInput" placeholder="CTF, Pen Testing... (Enter)" onkeydown="addTag(event,'learnTags','learnTagInput')">
+          </div>
+        </div>
+        <div class="field">
+          <label>Clearance Level</label>
+          <select id="expLevel">
+            <option value="beginner">NOVICE — Initiating protocols</option>
+            <option value="intermediate">OPERATIVE — Core skills acquired</option>
+            <option value="advanced">SPECIALIST — Seeking advanced vectors</option>
+          </select>
+        </div>
+        <button class="btn-full btn-green" onclick="completeSignup()" style="margin-top:0.25rem">DEPLOY PROFILE ✓</button>
+        <button class="btn-full btn-outline" onclick="nextStep(2)">← BACK</button>
+      </div>
+
+      <!-- STEP 3b: Mentor -->
+      <div id="step3Mentor" style="display:none">
+        <div class="auth-title">BROADCAST</div>
+        <div class="auth-subtitle">Declare your expertise for the network. Seekers will find you.</div>
+        <div class="field">
+          <label>Current Post</label>
+          <input type="text" id="mentorRole" placeholder="e.g. Security Engineer @ CrowdStrike">
+        </div>
+        <div class="field">
+          <label>Skill Vectors (Enter)</label>
+          <div class="tags-input-wrap" id="mentorSkillTags" onclick="focusTagInput('mentorSkillInput')">
+            <input class="tags-input" id="mentorSkillInput" placeholder="Pen Testing, OSINT..." onkeydown="addTag(event,'mentorSkillTags','mentorSkillInput')">
+          </div>
+        </div>
+        <div class="field">
+          <label>Availability Windows</label>
+          <div class="slots-builder" id="slotsBuilder"></div>
+          <button class="add-slot-btn" style="margin-top:0.5rem" onclick="addSlotRow()">+ ADD TIME WINDOW</button>
+        </div>
+        <button class="btn-full btn-green" onclick="completeSignup()" style="margin-top:0.5rem">ACTIVATE PROFILE ✓</button>
+        <button class="btn-full btn-outline" onclick="nextStep(2)">← BACK</button>
+      </div>
+
+      <div class="auth-switch" style="margin-top:1rem">Already registered? <a onclick="goTo('landingScreen')">AUTHENTICATE</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MAIN APP ==================== -->
+<div class="main-screen" id="mainScreen">
+  <nav class="topnav">
+    <div class="topnav-logo">MENTOR<span>LINK</span></div>
+    <div class="topnav-tabs">
+      <button class="topnav-tab active" onclick="showTab('browse', this)">
+        ◈ <span class="label">NETWORK</span>
+      </button>
+      <button class="topnav-tab" id="sessionsTabBtn" onclick="showTab('sessions', this)">
+        ◉ <span class="label">SESSIONS</span>
+        <span class="badge" id="sessionBadge">0</span>
+      </button>
+      <button class="topnav-tab" onclick="showTab('profile', this)">
+        ◎ <span class="label">PROFILE</span>
+      </button>
+    </div>
+    <div class="user-pill" onclick="showTab('profile', document.querySelectorAll('.topnav-tab')[2])">
+      <div class="user-avatar" id="navAvatar"></div>
+      <div class="user-name" id="navName"></div>
+    </div>
+  </nav>
+
+  <!-- BROWSE -->
+  <div class="browse-wrap" id="browseView">
+    <div class="hero-section">
+      <div class="hero-eyebrow"><div class="pulse"></div>LIVE NODE SIGNAL ACTIVE</div>
+      <div class="hero-title">
+        <div class="glitch-wrap" data-text="FIND YOUR">FIND YOUR</div>
+        <div class="glitch-wrap" data-text="MENTOR">MENTOR</div>
+        <span class="line2">BRIDGE THE GAP / BREACH THE LIMIT</span>
+      </div>
+      <p>Free 30-minute 1-on-1 encrypted sessions with cybersecurity operatives.<br>
+      Pick a node. Sync up. Elevate your threat model.</p>
+      <div class="hero-stats">
+        <div class="hero-stat"><div class="num" id="statMentors">6</div><div class="lbl">Active Nodes</div></div>
+        <div class="hero-stat"><div class="num" id="statSlots">14</div><div class="lbl">Open Windows</div></div>
+        <div class="hero-stat"><div class="num" id="statSessions">0</div><div class="lbl">Syncs Booked</div></div>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="scan network... mentors, skills" oninput="applyFilters()">
+      </div>
+      <button class="chip on" onclick="setChip('all',this)">ALL</button>
+      <button class="chip" onclick="setChip('pentesting',this)">PEN TESTING</button>
+      <button class="chip" onclick="setChip('cloud',this)">CLOUD</button>
+      <button class="chip" onclick="setChip('ctf',this)">CTF</button>
+      <button class="chip" onclick="setChip('available',this)">AVAILABLE</button>
+    </div>
+
+    <div class="card-grid" id="mentorGrid">
+      <div class="no-results" id="noResults">
+        <span class="no-icon">◈</span>
+        No operatives match your scan parameters.
+      </div>
+    </div>
+  </div>
+
+  <!-- SESSIONS -->
+  <div class="sessions-view" id="sessionsView">
+    <div class="view-heading">SESSIONS</div>
+    <div class="view-sub">// Your active mission briefings and scheduled syncs</div>
+    <div id="sessionsList"></div>
+  </div>
+
+  <!-- PROFILE -->
+  <div class="profile-view" id="profileView">
+    <div id="profileContent"></div>
+    <button class="logout-btn" onclick="doLogout()">⏻ TERMINATE SESSION</button>
+  </div>
+</div>
+
+<!-- ==================== BOOKING MODAL ==================== -->
+<div class="overlay" id="bookingOverlay">
+  <div class="modal-box">
+    <div class="term-titlebar">
+      <div class="term-dot term-dot-r"></div>
+      <div class="term-dot term-dot-y"></div>
+      <div class="term-dot term-dot-g"></div>
+      <div class="term-title">booking.mentorlink.io — confirm sync</div>
+    </div>
+    <div class="modal-inner">
+      <h2>CONFIRM SYNC</h2>
+      <p>You are initiating an encrypted 30-minute session. The operative will be notified upon confirmation.</p>
+      <div class="modal-detail-box">
+        <div class="row"><span class="k">OPERATIVE</span><span class="v" id="mModalName"></span></div>
+        <div class="row"><span class="k">ROLE</span><span class="v" id="mModalRole"></span></div>
+        <div class="row"><span class="k">TIME WINDOW</span><span class="v" id="mModalTime"></span></div>
+        <div class="row"><span class="k">DURATION</span><span class="v">30 MINUTES</span></div>
+        <div class="row"><span class="k">COST</span><span class="v">FREE</span></div>
+      </div>
+      <div class="modal-btns">
+        <button class="mbtn mbtn-cancel" onclick="closeBooking()">ABORT</button>
+        <button class="mbtn mbtn-confirm" onclick="confirmBooking()">CONFIRM SYNC →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <span class="toast-prefix">[SYS]</span>
+  <span id="toastMsg"></span>
+</div>
+
+<script>
+// ==================== NEURAL CANVAS ====================
+(function() {
+  const canvas = document.getElementById('neuralCanvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, nodes = [], mouse = { x: -9999, y: -9999 };
+  const NODE_COUNT = 80;
+  const MAX_DIST = 140;
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+
+  function initNodes() {
+    nodes = [];
+    for (let i = 0; i < NODE_COUNT; i++) {
+      nodes.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        vx: (Math.random() - 0.5) * 0.35,
+        vy: (Math.random() - 0.5) * 0.35,
+        r: Math.random() * 1.8 + 0.6,
+        pulse: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    // Update
+    nodes.forEach(n => {
+      n.x += n.vx; n.y += n.vy;
+      n.pulse += 0.02;
+      if (n.x < 0 || n.x > W) n.vx *= -1;
+      if (n.y < 0 || n.y > H) n.vy *= -1;
+      // Mouse repulsion
+      const dx = n.x - mouse.x, dy = n.y - mouse.y;
+      const d = Math.sqrt(dx*dx + dy*dy);
+      if (d < 100) { n.vx += dx/d * 0.12; n.vy += dy/d * 0.12; }
+      // Speed cap
+      const speed = Math.sqrt(n.vx*n.vx + n.vy*n.vy);
+      if (speed > 1.5) { n.vx /= speed * 0.7; n.vy /= speed * 0.7; }
+    });
+
+    // Connections
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const a = nodes[i], b = nodes[j];
+        const dx = a.x - b.x, dy = a.y - b.y;
+        const d = Math.sqrt(dx*dx + dy*dy);
+        if (d < MAX_DIST) {
+          const alpha = (1 - d/MAX_DIST) * 0.18;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.strokeStyle = `rgba(0,255,136,${alpha})`;
+          ctx.lineWidth = (1 - d/MAX_DIST) * 0.8;
+          ctx.stroke();
+        }
+      }
+      // Mouse connections
+      const a = nodes[i];
+      const mx = a.x - mouse.x, my = a.y - mouse.y;
+      const md = Math.sqrt(mx*mx + my*my);
+      if (md < 180) {
+        const alpha = (1 - md/180) * 0.35;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(mouse.x, mouse.y);
+        ctx.strokeStyle = `rgba(0,204,255,${alpha})`;
+        ctx.lineWidth = (1 - md/180) * 1.2;
+        ctx.stroke();
+      }
+    }
+
+    // Draw nodes
+    nodes.forEach(n => {
+      const glow = Math.sin(n.pulse) * 0.3 + 0.7;
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, n.r * glow, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(0,255,136,${0.5 * glow})`;
+      ctx.fill();
+      // Glow
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, n.r * 3 * glow, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(0,255,136,${0.04 * glow})`;
+      ctx.fill();
+    });
+
+    // Mouse dot
+    ctx.beginPath();
+    ctx.arc(mouse.x, mouse.y, 3, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,204,255,0.6)';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(mouse.x, mouse.y, 10, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,204,255,0.06)';
+    ctx.fill();
+
+    requestAnimationFrame(draw);
+  }
+
+  window.addEventListener('resize', () => { resize(); initNodes(); });
+  window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+
+  resize();
+  initNodes();
+  draw();
+})();
+
+// ==================== DATA ====================
+let currentUser = null;
+let sessions = [];
+let bookedSlots = {};
+let activeFilter = 'all';
+let users = JSON.parse(localStorage.getItem('ml_users') || '[]');
+
+const COLORS = [
+  { bg:'#0a2a1a', color:'#00ff88' },
+  { bg:'#0a1a2a', color:'#00ccff' },
+  { bg:'#2a0a1a', color:'#ff6699' },
+  { bg:'#1a1a0a', color:'#ffcc00' },
+  { bg:'#1a0a2a', color:'#cc88ff' },
+  { bg:'#0a2a2a', color:'#00ffcc' }
+];
+
+let mentors = [
+  { id:1, name:'Zara Khatun', initials:'ZK', role:'Red Team Lead @ CrowdStrike', skills:['Pen Testing','OSINT','Social Engineering'], slots:['Mon 10:00','Tue 14:00','Thu 09:00'], ...COLORS[0] },
+  { id:2, name:'Marcus Chen', initials:'MC', role:'Cloud Security Architect @ AWS', skills:['Cloud','IAM','Zero Trust','Terraform'], slots:['Wed 11:00','Fri 15:00'], ...COLORS[1] },
+  { id:3, name:'Priya Nair', initials:'PN', role:'CTF Champion / Bug Bounty Hunter', skills:['CTF','Binary Exploit','Reverse Eng.'], slots:['Mon 16:00','Thu 13:00','Sat 10:00'], ...COLORS[2] },
+  { id:4, name:'Devon Reyes', initials:'DR', role:'SOC Lead @ Palo Alto Networks', skills:['Incident Response','SIEM','Threat Intel'], slots:['Tue 09:00','Wed 16:00'], ...COLORS[3] },
+  { id:5, name:'Sofia Strand', initials:'SS', role:'AppSec Engineer @ Stripe', skills:['Web Security','SAST','OWASP Top 10'], slots:['Mon 13:00','Fri 10:00','Fri 16:00'], ...COLORS[4] },
+  { id:6, name:'Ayaan Malik', initials:'AM', role:'CISO @ Fintech Startup', skills:['GRC','Risk','Compliance','Leadership'], slots:['Tue 15:00','Thu 17:00'], ...COLORS[5] }
+];
+
+// ==================== AUTH ====================
+function goTo(id) {
+  document.querySelectorAll('.auth-screen,.main-screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass = document.getElementById('loginPassword').value;
+  const err = document.getElementById('loginError');
+  if (!email) { showAuthError(err,'// ERROR: Operator ID required'); return; }
+  if (!pass) { showAuthError(err,'// ERROR: Access key required'); return; }
+  const u = users.find(u => u.email === email);
+  if (u) {
+    if (u.password !== pass) { showAuthError(err,'// ACCESS DENIED: Invalid credentials'); return; }
+    currentUser = u;
+  } else {
+    if (pass !== 'demo123') { showAuthError(err,'// ACCESS DENIED: Use "demo123" for demo access'); return; }
+    const [first='Demo', last='Operative'] = email.split('@')[0].split('.');
+    const colorIdx = users.length % COLORS.length;
+    currentUser = { email, password: pass, name: first+' '+last, initials:(first[0]+(last[0]||'X')).toUpperCase(), role:'learner', learnSkills:[], experience:'beginner', ...COLORS[colorIdx] };
+    users.push(currentUser);
+    localStorage.setItem('ml_users', JSON.stringify(users));
+  }
+  err.classList.remove('visible');
+  loginSuccess();
+}
+
+function showAuthError(el, msg) { el.textContent = msg; el.classList.add('visible'); }
+
+function loginSuccess() {
+  loadMentors();
+  loadSessions();
+  const av = document.getElementById('navAvatar');
+  av.style.background = currentUser.bg;
+  av.style.color = currentUser.color;
+  av.textContent = currentUser.initials;
+  document.getElementById('navName').textContent = currentUser.name.split(' ')[0];
+  goTo('mainScreen');
+  showTab('browse', document.querySelector('.topnav-tab'));
+  applyFilters();
+  renderSessions();
+  renderProfile();
+}
+
+function doLogout() {
+  currentUser = null; sessions = []; bookedSlots = {};
+  goTo('landingScreen');
+  document.getElementById('loginEmail').value = '';
+  document.getElementById('loginPassword').value = '';
+}
+
+// ==================== SIGNUP ====================
+let signupRole = 'learner';
+let signupStep = 1;
+let slotRows = 0;
+
+function selectRole(r) {
+  signupRole = r;
+  document.getElementById('roleLearner').classList.toggle('selected', r === 'learner');
+  document.getElementById('roleMentor').classList.toggle('selected', r === 'mentor');
+}
+
+function nextStep(n) {
+  if (n === 3 && signupStep === 2) {
+    const fn = document.getElementById('firstName').value.trim();
+    const ln = document.getElementById('lastName').value.trim();
+    const em = document.getElementById('signupEmail').value.trim();
+    const pw = document.getElementById('signupPassword').value;
+    const err = document.getElementById('step2Error');
+    if (!fn||!ln) { showAuthError(err,'// Handle and surname required'); return; }
+    if (!em||!em.includes('@')) { showAuthError(err,'// Valid contact node required'); return; }
+    if (pw.length < 6) { showAuthError(err,'// Cipher key must be 6+ characters'); return; }
+    if (users.find(u=>u.email===em)) { showAuthError(err,'// Operative already registered at this node'); return; }
+    err.classList.remove('visible');
+  }
+  ['step1','step2','step3Learner','step3Mentor'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.style.display='none';
+  });
+  signupStep = n;
+  const labels = ['','// STEP 1 of 3 — Role Classification','// STEP 2 of 3 — Identity','// STEP 3 of 3 — Configuration'];
+  const counts = ['','01/03','02/03','03/03'];
+  document.getElementById('stepLabel').textContent = labels[n] || '';
+  document.getElementById('stepCount').textContent = counts[n] || '';
+  ['ps1','ps2','ps3'].forEach((id,i)=>{
+    document.getElementById(id).classList.toggle('done', i < n);
+  });
+  if (n===1) document.getElementById('step1').style.display='block';
+  else if (n===2) document.getElementById('step2').style.display='block';
+  else if (n===3) {
+    if (signupRole==='learner') document.getElementById('step3Learner').style.display='block';
+    else { document.getElementById('step3Mentor').style.display='block'; if(slotRows===0) addSlotRow(); }
+  }
+}
+
+function addSlotRow() {
+  slotRows++;
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const times = ['07:00','08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00','20:00'];
+  const row = document.createElement('div');
+  row.className = 'slot-row';
+  row.innerHTML = `
+    <select class="slot-day" style="background:rgba(0,0,0,0.4);border:1px solid var(--border);color:var(--g);font-family:var(--font-mono);border-radius:var(--r)">
+      ${days.map(d=>`<option>${d}</option>`).join('')}
+    </select>
+    <select class="slot-time" style="background:rgba(0,0,0,0.4);border:1px solid var(--border);color:var(--g);font-family:var(--font-mono);border-radius:var(--r)">
+      ${times.map(t=>`<option>${t}</option>`).join('')}
+    </select>
+    <button class="remove-slot" onclick="this.parentElement.remove(); slotRows--">✕</button>
+  `;
+  document.getElementById('slotsBuilder').appendChild(row);
+}
+
+function getTagsFrom(containerId) {
+  return Array.from(document.getElementById(containerId).querySelectorAll('.tag-pill')).map(p=>p.dataset.val);
+}
+
+function addTag(e, containerId, inputId) {
+  if (e.key==='Enter') {
+    e.preventDefault();
+    const inp = document.getElementById(inputId);
+    const val = inp.value.trim();
+    if (!val) return;
+    const container = document.getElementById(containerId);
+    const pill = document.createElement('div');
+    pill.className = 'tag-pill'; pill.dataset.val = val;
+    pill.innerHTML = `${val}<button onclick="this.parentElement.remove()">✕</button>`;
+    container.insertBefore(pill, inp);
+    inp.value = '';
+  }
+}
+
+function focusTagInput(id) { document.getElementById(id).focus(); }
+
+function completeSignup() {
+  const fn = document.getElementById('firstName').value.trim();
+  const ln = document.getElementById('lastName').value.trim();
+  const em = document.getElementById('signupEmail').value.trim();
+  const pw = document.getElementById('signupPassword').value;
+  const colorIdx = users.length % COLORS.length;
+  const initials = (fn[0]+(ln[0]||'X')).toUpperCase();
+  const base = { email:em, password:pw, name:`${fn} ${ln}`, initials, role:signupRole, ...COLORS[colorIdx] };
+
+  if (signupRole==='learner') {
+    const skills = getTagsFrom('learnTags');
+    const exp = document.getElementById('expLevel').value;
+    currentUser = { ...base, learnSkills:skills, experience:exp };
+  } else {
+    const role = document.getElementById('mentorRole').value.trim();
+    const skills = getTagsFrom('mentorSkillTags');
+    const rows = document.querySelectorAll('#slotsBuilder .slot-row');
+    const slots = Array.from(rows).map(r=>`${r.querySelector('.slot-day').value} ${r.querySelector('.slot-time').value}`);
+    const mentorData = { id: Date.now(), name:`${fn} ${ln}`, initials, role, skills, slots, isNew:true, ...COLORS[colorIdx] };
+    mentors.push(mentorData);
+    saveMentors();
+    currentUser = { ...base, mentorRole:role, mentorSkills:skills };
+  }
+
+  users.push(currentUser);
+  localStorage.setItem('ml_users', JSON.stringify(users));
+  slotRows = 0;
+  document.getElementById('slotsBuilder').innerHTML = '';
+  loginSuccess();
+}
+
+// ==================== TABS ====================
+function showTab(name, btn) {
+  document.querySelectorAll('.topnav-tab').forEach(t=>t.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  document.getElementById('browseView').classList.toggle('hidden', name!=='browse');
+  document.getElementById('sessionsView').classList.toggle('active', name==='sessions');
+  document.getElementById('profileView').classList.toggle('active', name==='profile');
+  if(name==='sessions') renderSessions();
+  if(name==='profile') renderProfile();
+}
+
+// ==================== FILTERS ====================
+function setChip(filter, el) {
+  activeFilter = filter;
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on');
+  applyFilters();
+}
+
+function applyFilters() {
+  const q = (document.getElementById('searchInput')?.value||'').toLowerCase();
+  const grid = document.getElementById('mentorGrid');
+  const noRes = document.getElementById('noResults');
+  let vis = 0;
+  grid.querySelectorAll('.mcard').forEach(c=>c.remove());
+
+  const filtered = mentors.filter(m=>{
+    const search = (m.name+' '+m.role+' '+(m.skills||[]).join(' ')).toLowerCase();
+    const matchSearch = !q || search.includes(q);
+    const matchFilter =
+      activeFilter==='all' ? true :
+      activeFilter==='available' ? m.slots.some((_,i)=>!bookedSlots[`${m.id}-${i}`]) :
+      (m.skills||[]).some(s=>s.toLowerCase().includes(activeFilter));
+    return matchSearch && matchFilter;
+  });
+
+  filtered.forEach((m,idx)=>{ renderMCard(m, idx); vis++; });
+  noRes.classList.toggle('show', vis===0);
+  updateStats();
+}
+
+function updateStats() {
+  document.getElementById('statMentors').textContent = mentors.length;
+  const openSlots = mentors.reduce((acc,m)=>acc+m.slots.filter((_,i)=>!bookedSlots[`${m.id}-${i}`]).length,0);
+  document.getElementById('statSlots').textContent = openSlots;
+  document.getElementById('statSessions').textContent = sessions.length;
+}
+
+// ==================== MENTOR CARD ====================
+function renderMCard(m, idx) {
+  const grid = document.getElementById('mentorGrid');
+  const card = document.createElement('div');
+  card.className = 'mcard';
+  card.style.animationDelay = `${idx * 0.04}s`;
+
+  const availCount = m.slots.filter((_,i)=>!bookedSlots[`${m.id}-${i}`]).length;
+  const slotsHtml = m.slots.map((slot,si)=>{
+    const booked = bookedSlots[`${m.id}-${si}`];
+    const mine = sessions.find(s=>s.mentorId===m.id && s.slotIdx===si);
+    let cls = 'slot-chip';
+    if(mine) cls+=' mine';
+    else if(booked) cls+=' booked';
+    const disabled = booked ? 'disabled' : '';
+    const onclick = !booked ? `openBooking(${m.id},${si})` : '';
+    return `<button class="${cls}" ${disabled} onclick="${onclick}">${slot}${mine?' ✓':''}</button>`;
+  }).join('');
+
+  const tagsHtml = (m.skills||[]).map(s=>`<span class="skill-tag">${s}</span>`).join('');
+
+  card.innerHTML = `
+    <div class="mcard-scan"></div>
+    <div class="mcard-top">
+      <div class="mavatar" style="background:${m.bg};color:${m.color}">
+        ${m.initials}
+        ${availCount>0?'<div class="online-dot"></div>':''}
+      </div>
+      <div class="mcard-info">
+        <div class="mcard-name">${m.name}</div>
+        <div class="mcard-role">${m.role}</div>
+        <div class="mcard-avail">
+          <div class="avail-dot${availCount===0?' none':''}"></div>
+          <span style="color:${availCount>0?'var(--g)':'var(--muted)'}; font-size:0.63rem">
+            ${availCount>0?`${availCount} WINDOW${availCount!==1?'S':''} OPEN`:'NODE SATURATED'}
+          </span>
+        </div>
+      </div>
+    </div>
+    <div class="mcard-skills">${tagsHtml}</div>
+    <div class="mcard-slots">
+      <div class="slots-label">open time windows</div>
+      <div class="slot-chips">${slotsHtml}</div>
+    </div>
+    <div class="mcard-foot">
+      <button class="foot-btn foot-btn-ghost" onclick="prepTip('${m.name}','${(m.skills||[]).join(',')}')">
+        ⚡ INTEL
+      </button>
+      ${availCount>0
+        ? `<button class="foot-btn foot-btn-primary" onclick="openBooking(${m.id},0)">SYNC →</button>`
+        : `<button class="foot-btn foot-btn-ghost" style="opacity:0.35" disabled>SATURATED</button>`}
+    </div>
+  `;
+  grid.appendChild(card);
+}
+
+// ==================== BOOKING ====================
+let pendingBooking = null;
+
+function openBooking(mentorId, slotIdx) {
+  const m = mentors.find(x=>x.id===mentorId);
+  if (!m) return;
+  let si = slotIdx;
+  if (bookedSlots[`${m.id}-${si}`]) {
+    si = m.slots.findIndex((_,i)=>!bookedSlots[`${m.id}-${i}`]);
+    if (si<0) { showToast('// ERROR: No windows available.', true); return; }
+  }
+  pendingBooking = { mentorId, slotIdx:si };
+  document.getElementById('mModalName').textContent = m.name;
+  document.getElementById('mModalRole').textContent = m.role;
+  document.getElementById('mModalTime').textContent = m.slots[si];
+  document.getElementById('bookingOverlay').classList.add('open');
+}
+
+function closeBooking() {
+  document.getElementById('bookingOverlay').classList.remove('open');
+  pendingBooking = null;
+}
+
+function confirmBooking() {
+  if (!pendingBooking) return;
+  const { mentorId, slotIdx } = pendingBooking;
+  const m = mentors.find(x=>x.id===mentorId);
+  const key = `${mentorId}-${slotIdx}`;
+  bookedSlots[key] = true;
+  sessions.push({ id:Date.now(), mentorId, slotIdx, mentorName:m.name, mentorRole:m.role, mentorInitials:m.initials, mentorColor:m.color, mentorBg:m.bg, slot:m.slots[slotIdx] });
+  saveSessions();
+  closeBooking();
+  applyFilters();
+  updateBadge();
+  showToast(`// SYNC CONFIRMED: ${m.name} @ ${m.slots[slotIdx]}`);
+}
+
+function cancelSession(id) {
+  const s = sessions.find(x=>x.id===id);
+  if (s) delete bookedSlots[`${s.mentorId}-${s.slotIdx}`];
+  sessions = sessions.filter(x=>x.id!==id);
+  saveSessions(); updateBadge(); renderSessions(); applyFilters();
+  showToast('// SESSION TERMINATED');
+}
+
+function updateBadge() {
+  const b = document.getElementById('sessionBadge');
+  b.textContent = sessions.length;
+  b.classList.toggle('show', sessions.length>0);
+}
+
+// ==================== RENDER SESSIONS ====================
+function renderSessions() {
+  const list = document.getElementById('sessionsList');
+  if (sessions.length===0) {
+    list.innerHTML = `<div class="empty-box">
+      <span class="empty-icon">◉</span>
+      <p>No active sessions in the queue.</p>
+      <div class="hint">// Navigate to NETWORK to initiate a sync</div>
+    </div>`;
+    return;
+  }
+  list.innerHTML = sessions.map(s=>`
+    <div class="session-card">
+      <div style="width:44px;height:44px;border-radius:4px;background:${s.mentorBg};color:${s.mentorColor};display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:1.1rem;flex-shrink:0;letter-spacing:0.05em">${s.mentorInitials}</div>
+      <div class="session-info">
+        <div class="session-name">${s.mentorName}</div>
+        <div class="session-meta">${s.mentorRole}</div>
+      </div>
+      <div class="session-time-chip">${s.slot}</div>
+      <button class="cancel-btn" onclick="cancelSession(${s.id})">ABORT</button>
+    </div>
+  `).join('');
+}
+
+// ==================== RENDER PROFILE ====================
+function renderProfile() {
+  if (!currentUser) return;
+  const u = currentUser;
+  const isMentor = u.role==='mentor';
+  const myMentor = isMentor ? mentors.find(m=>m.email===u.email) : null;
+
+  document.getElementById('profileContent').innerHTML = `
+    <div class="profile-header-card">
+      <div class="profile-avatar" style="background:${u.bg};color:${u.color}">${u.initials}</div>
+      <div class="profile-info">
+        <h2>${u.name}</h2>
+        <div class="role">${isMentor?(u.mentorRole||'Sage Operative'):u.email}</div>
+        <div class="type-badge">${isMentor?'◈ SAGE NODE':'◎ SEEKER NODE'}</div>
+      </div>
+    </div>
+    <div class="profile-section">
+      <h3>ACTIVITY METRICS</h3>
+      <div class="profile-stat-row">
+        <div class="profile-stat"><div class="val">${sessions.length}</div><div class="lbl">Syncs</div></div>
+        <div class="profile-stat"><div class="val">${isMentor?(myMentor?.slots?.length||0):(u.learnSkills?.length||0)}</div><div class="lbl">${isMentor?'Windows':'Domains'}</div></div>
+        <div class="profile-stat"><div class="val">${isMentor?'—':(u.experience||'—').toUpperCase().slice(0,3)}</div><div class="lbl">Level</div></div>
+      </div>
+    </div>
+    ${isMentor&&myMentor?`
+    <div class="profile-section">
+      <h3>AVAILABILITY WINDOWS</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:0.4rem">
+        ${(myMentor.slots||[]).map((slot,si)=>{
+          const taken=bookedSlots[`${myMentor.id}-${si}`];
+          return `<span style="background:rgba(0,0,0,0.4);border:1px solid ${taken?'rgba(255,0,102,0.3)':'var(--border)'};color:${taken?'var(--g3)':'var(--text2)'};font-size:0.68rem;padding:0.25rem 0.65rem;border-radius:3px;font-family:var(--font-mono)">${slot}${taken?' [BOOKED]':''}</span>`;
+        }).join('')}
+      </div>
+    </div>`:''}
+    ${!isMentor&&(u.learnSkills||[]).length>0?`
+    <div class="profile-section">
+      <h3>TARGET DOMAINS</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:0.35rem">
+        ${(u.learnSkills||[]).map(s=>`<span class="skill-tag" style="color:var(--g);border-color:rgba(0,255,136,0.2)">${s}</span>`).join('')}
+      </div>
+    </div>`:''}
+    <div class="profile-section">
+      <h3>CONTACT NODE</h3>
+      <div style="font-size:0.76rem;color:var(--text2);font-family:var(--font-code)">${u.email}</div>
+    </div>
+  `;
+}
+
+// ==================== PERSIST ====================
+function saveSessions() {
+  if (!currentUser) return;
+  localStorage.setItem(`ml_s_${currentUser.email}`, JSON.stringify({ sessions, bookedSlots }));
+}
+function loadSessions() {
+  if (!currentUser) return;
+  const d = JSON.parse(localStorage.getItem(`ml_s_${currentUser.email}`) || '{}');
+  sessions = d.sessions || [];
+  bookedSlots = d.bookedSlots || {};
+  updateBadge();
+}
+function saveMentors() { localStorage.setItem('ml_mentors', JSON.stringify(mentors.filter(m=>m.isNew))); }
+function loadMentors() {
+  const extra = JSON.parse(localStorage.getItem('ml_mentors') || '[]');
+  extra.forEach(m=>{ if (!mentors.find(x=>x.id===m.id)) mentors.push(m); });
+}
+
+// ==================== UTILS ====================
+function showToast(msg, isError=false) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  t.className = 'toast' + (isError?' error':'');
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=>t.classList.remove('show'), 3500);
+}
+
+function prepTip(name, skills) {
+  const tip = skills.split(',')[0].trim();
+  showToast(`// INTEL: Prepare 2 specific ${tip} questions for ${name}`);
+}
+
+document.getElementById('bookingOverlay').addEventListener('click', function(e) {
+  if (e.target===this) closeBooking();
+});
+
+loadMentors();
+</script>
+</body>
+</html>
